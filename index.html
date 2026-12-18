@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring-status · Gladkokken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#094039; --gold:#F1D387; --cream:#FBF7EC; --paper:#F6F1E4;
+  --ink:#10302b; --ink2:#5d6b67; --ink3:#8a9692; --line:#e8e2d3; --grid:#eeeae0; --card:#ffffff;
+  --s-leveret:#0b7d45; --s-klar:#52b788; --s-paavej:#257de0; --s-venter:#f2a600; --s-aldrig:#dc3c3d; --s-stille:#f18a59; --s-retur:#6a4ce2; --s-uden:#8f8f8f;
+  --crit:#dc3c3d; --warn:#b97c00; --ok:#0b7d45;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--green)}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px 60px}
+
+/* header */
+header.top{background:var(--green);color:#fff}
+header.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-top:26px;padding-bottom:0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.brand svg{flex:none}
+h1{font-size:26px;line-height:1.2;margin:8px 0 4px;font-weight:600;letter-spacing:-.01em}
+.sub{color:#cfe0da;font-size:13px;margin-bottom:18px}
+.tabs{display:flex;gap:4px}
+.tab{background:transparent;border:0;color:#cfe0da;padding:12px 18px 14px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:8px}
+.tab:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tab[aria-selected="true"]{background:var(--cream);color:var(--green);font-weight:600}
+.badge{display:inline-block;min-width:22px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--crit);color:#fff;text-align:center}
+.tab[aria-selected="true"] .badge{background:var(--crit)}
+
+/* layout */
+.panel{display:none}.panel.on{display:block}
+.grid{display:grid;gap:18px}
+.card{background:var(--card);border-radius:var(--r);padding:22px 24px;box-shadow:0 1px 0 rgba(9,64,57,.04),0 0 0 1px rgba(9,64,57,.05)}
+.card h2{font-size:16px;margin:0 0 2px;font-weight:600}
+.card .hint{color:var(--ink2);font-size:12.5px;margin:0 0 16px}
+.sec{margin-top:22px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:24px}
+.kpi{background:var(--card);border-radius:var(--r);padding:16px 18px 16px;box-shadow:0 0 0 1px rgba(9,64,57,.05);cursor:pointer;text-align:left;border:0;position:relative;transition:transform .12s, box-shadow .12s}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(9,64,57,.12),0 6px 18px rgba(9,64,57,.06)}
+.kpi .lab{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:12.5px;font-weight:500}
+.kpi .val{font-size:30px;font-weight:600;letter-spacing:-.02em;margin-top:6px;line-height:1.1}
+.kpi .pct{font-size:14px;color:var(--ink2);font-weight:500;margin-left:6px;letter-spacing:0}
+.kpi .foot{color:var(--ink2);font-size:12px;margin-top:6px}
+.kpi.alert{background:#fff5f4;box-shadow:0 0 0 1.5px rgba(220,60,61,.35)}
+.kpi.alert .val{color:#b42324}
+.dot{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+
+/* headline */
+.headline{margin-top:18px;background:var(--paper);border-radius:var(--r);padding:16px 20px;display:flex;gap:14px;align-items:flex-start}
+.headline .ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--crit);color:#fff;display:grid;place-items:center;font-weight:700}
+.headline p{margin:0;font-size:14px}
+.headline b{font-weight:600}
+
+/* progress bars */
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.prow{display:grid;grid-template-columns:96px 1fr 150px;align-items:center;gap:14px;padding:5px 6px;border-radius:10px;cursor:pointer}
+.prow:hover{background:var(--cream)}
+.prow .d{font-weight:500;font-size:13px}
+.prow .d small{display:block;color:var(--ink3);font-weight:400;font-size:11.5px}
+.sbar{display:flex;gap:2px;height:26px}
+.seg{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:7px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:visible;min-width:2px;outline-offset:2px}
+.seg.dk{color:#0b0b0b}
+.seg:hover,.seg:focus-visible{filter:brightness(1.08);outline:2px solid var(--ink)}
+.prow .r{font-size:12.5px;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+.prow .r b{color:var(--ink);font-weight:600}
+
+/* reasons */
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.rrow{display:grid;grid-template-columns:1fr 64px;gap:4px 14px;padding:9px 8px;border-radius:10px;cursor:pointer;align-items:center}
+.rrow:hover{background:var(--cream)}
+.rrow .t{display:flex;align-items:center;gap:8px;font-size:13px}
+.rrow .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.rrow .track{grid-column:1/2;height:6px;background:var(--grid);border-radius:4px;overflow:hidden}
+.rrow .fill{height:100%;border-radius:4px}
+.rrow .s{color:var(--ink3);font-size:11.5px;text-align:right}
+.tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;letter-spacing:.02em;white-space:nowrap}
+.tag.h{background:#fde5e4;color:#a32021}.tag.w{background:#fdf0cf;color:#7a5200}.tag.o{background:#e3f2ea;color:#0b5e35}
+.grp{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin:14px 8px 4px}
+.grp:first-child{margin-top:0}
+
+/* loads */
+.load{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 14px;border-radius:12px;background:var(--cream);margin-bottom:10px;cursor:pointer;border:1px solid transparent}
+.load:hover{border-color:var(--line);background:#fff}
+.load .when{font-weight:600;font-size:13.5px}
+.load .when small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.load .msg{font-size:12.5px;color:var(--ink2)}
+.load .num{text-align:right}
+.load .num b{font-size:20px;font-weight:600;display:block;line-height:1.1}
+.load .num small{color:var(--ink2);font-size:11.5px}
+.load .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:700}
+.extra{font-size:12.5px;color:var(--ink2);margin-top:6px;padding:0 4px}
+
+/* time chart */
+.trow{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;padding:4px 6px}
+.trow .bars{display:flex;flex-direction:column;gap:3px;position:relative}
+.tb{height:12px;border-radius:0 4px 4px 0;position:relative}
+.tb span{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font-size:11.5px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.axis{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:0 6px;margin-top:4px}
+.axis .ticks{position:relative;height:18px;border-top:1px solid #c9c2b2}
+.axis .ticks span{position:absolute;top:3px;transform:translateX(-50%);font-size:11px;color:var(--ink3)}
+.tchart{position:relative}
+.tchart .gl{position:absolute;top:0;bottom:22px;width:1px;background:var(--grid)}
+
+/* deviations */
+.drow{display:grid;grid-template-columns:240px 1fr 110px;gap:14px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer}
+.drow:hover{background:var(--cream)}
+.drow .bar{height:14px;background:var(--green);border-radius:0 4px 4px 0;opacity:.85}
+.drow .v{text-align:right;font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.drow .v b{color:var(--ink);font-weight:600}
+
+/* worklist */
+.tools{position:sticky;top:0;z-index:5;background:var(--cream);padding:18px 0 12px;margin-top:6px}
+.row1{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg-ctl{display:inline-flex;background:#fff;border-radius:12px;padding:3px;box-shadow:0 0 0 1px var(--line)}
+.seg-ctl button{border:0;background:transparent;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:500;color:var(--ink2);white-space:nowrap}
+.seg-ctl button[aria-pressed="true"]{background:var(--green);color:#fff}
+.seg-ctl button .c{opacity:.75;font-weight:400;margin-left:4px}
+.search{flex:1;min-width:240px;position:relative}
+.search input{width:100%;border:0;border-radius:12px;padding:11px 14px 11px 38px;background:#fff;box-shadow:0 0 0 1px var(--line);outline:none}
+.search input:focus{box-shadow:0 0 0 2px var(--green)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink3)}
+select.sel{border:0;border-radius:12px;padding:10px 12px;background:#fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{border:0;background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+.chip .c{color:var(--ink3);font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--green);color:#fff;box-shadow:none}
+.chip[aria-pressed="true"] .c{color:#cfe0da}
+.chip:hover{box-shadow:0 0 0 1px var(--green)}
+.active{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.af{background:var(--gold);color:var(--green);border-radius:99px;padding:4px 6px 4px 12px;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.af button{border:0;background:rgba(9,64,57,.12);border-radius:99px;width:20px;height:20px;cursor:pointer;line-height:1;color:var(--green)}
+.linkbtn{border:0;background:none;color:var(--green);text-decoration:underline;cursor:pointer;padding:0}
+.bar3{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.count{font-size:13px;color:var(--ink2)}
+.count b{color:var(--ink);font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:500;background:#fff;box-shadow:0 0 0 1px var(--line);display:inline-flex;gap:7px;align-items:center}
+.btn:hover{box-shadow:0 0 0 1px var(--green)}
+.btn.pri{background:var(--gold);box-shadow:none;color:var(--green);font-weight:600}
+.btn.pri:hover{filter:brightness(.97)}
+label.tg{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink2);cursor:pointer}
+
+table.list{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(9,64,57,.06)}
+.list th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink2);padding:11px 12px;background:var(--paper);white-space:nowrap;user-select:none}
+.list th.sort{cursor:pointer}
+.list th.sort:hover{color:var(--ink)}
+.list td{padding:11px 12px;border-top:1px solid var(--grid);vertical-align:top;font-size:13px}
+.list tr.r:hover td{background:#fcfbf6}
+.list tr.r{cursor:pointer}
+.list tr.done td{opacity:.45}
+.list tr.open td{background:#fcfbf6}
+.o{font-weight:600;white-space:nowrap}
+.mono{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.why{font-size:12.5px;max-width:300px}
+.last{font-size:12.5px;color:var(--ink2);max-width:340px}
+.last b{color:var(--ink);font-weight:500}
+.age{font-weight:600;white-space:nowrap}
+.age.hot{color:#b42324}
+.ext{display:inline-flex;gap:6px}
+.ext a{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--cream);text-decoration:none;color:var(--green);font-size:11px;font-weight:700}
+.ext a:hover{background:var(--gold)}
+input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+.detail td{background:#fcfbf6;padding:6px 18px 18px}
+.tl{list-style:none;margin:6px 0 0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:5px 0 5px 4px;font-size:12.5px}
+.tl li::before{content:"";position:absolute;left:-24px;top:10px;width:10px;height:10px;border-radius:50%;background:#c9c2b2;box-shadow:0 0 0 2px #fcfbf6}
+.tl li.dev::before{background:var(--s-stille)}
+.tl li:first-child::before{background:var(--green)}
+.tl .tm{color:var(--ink3);font-variant-numeric:tabular-nums;margin-right:8px}
+.dgrid{display:grid;grid-template-columns:1fr 1.4fr;gap:24px}
+.bdg{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;margin:5px 5px 0 0;white-space:nowrap}
+.bdg.rs{background:#e3f4ea;color:#0b7d45}.bdg.ro{background:#eef0f2;color:#4a5560}.bdg.w{background:#e6effb;color:#1f5fae}
+.csbox{background:#fff;border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:14px 18px;margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.csbox h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.csbox p{margin:0 0 10px;font-size:13px;line-height:1.5}
+.csbox .full{grid-column:1/-1}
+.csbox a{color:#1f5fae}
+.cscard{margin-top:18px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.cscard .lead{background:var(--green);color:#fff;border-radius:var(--r);padding:16px 20px;display:flex;flex-direction:column;justify-content:center;min-width:210px}
+.cscard .lead b{font-size:15px}.cscard .lead span{font-size:12.5px;color:#cfe0dc;margin-top:4px}
+.cscard button{background:#fff;border:0;box-shadow:0 0 0 1px var(--line);border-radius:var(--r);padding:14px 16px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.cscard button:hover{box-shadow:0 0 0 2px var(--green)}
+.cscard button b{display:block;font-size:24px;font-weight:700}.cscard button span{font-size:12.5px;color:var(--ink2)}
+@media (max-width:1100px){.cscard{grid-template-columns:1fr 1fr}.cscard .lead{grid-column:1/-1}}
+@media (max-width:640px){.csbox{grid-template-columns:1fr}}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;margin-top:8px}
+.facts dt{color:var(--ink2)}.facts dd{margin:0;font-weight:500}
+.pager{display:flex;justify-content:center;gap:8px;margin-top:16px;align-items:center;color:var(--ink2);font-size:13px}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+
+#tip{position:fixed;pointer-events:none;background:#10302b;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;z-index:50;display:none;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#tip b{font-size:14px;font-weight:600;display:block}
+#tip .k{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:11px 18px;border-radius:12px;font-weight:500;opacity:0;transition:.2s;z-index:60;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot-note{color:var(--ink3);font-size:11.5px;margin-top:26px;line-height:1.6}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .wrap{padding:0 14px 40px}
+  h1{font-size:21px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prow{grid-template-columns:64px 1fr;}.prow .r{display:none}
+  .drow{grid-template-columns:1fr 70px}.drow .bar{display:none}
+  .list thead{display:none}
+  .list tr.r{display:grid;grid-template-columns:1fr auto;padding:12px 12px;border-top:1px solid var(--grid)}
+  .list tr.r td{border:0;padding:2px 0}
+  .list td.c-chk{grid-row:1;grid-column:2}
+  .list td.c-zip,.list td.c-pu{display:none}
+  .dgrid{grid-template-columns:1fr}
+  .tab{padding:10px 12px 12px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#F1D387" stroke-width="2.4"/><path d="M12 12h8" stroke="#F1D387" stroke-width="2.4" stroke-linecap="round"/></svg>Gladkokken · Bring-analyse</div>
+      <h1>Bring-status: pakker sendt i december</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-ov" aria-selected="true" aria-controls="p-ov">Overblik</button>
+      <button class="tab" role="tab" id="t-wl" aria-selected="false" aria-controls="p-wl">Arbejdsliste <span class="badge" id="badge"></span></button>
+      <button class="tab" role="tab" id="t-lt" aria-selected="false" aria-controls="p-lt">Leveringstid</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel on" id="p-ov" role="tabpanel" aria-labelledby="t-ov">
+    <div class="kpis" id="kpis"></div>
+    <div class="headline" id="headline"></div>
+    <div class="cscard" id="cscard"></div>
+
+    <div class="card sec">
+      <h2>Hvor langt er pakkerne?</h2>
+      <p class="hint">Status i dag pr. afsendelsesdag. Klik på en dag eller et farvefelt for at se pakkerne.</p>
+      <div class="legend" id="legend"></div>
+      <div id="progress"></div>
+    </div>
+
+    <div class="two sec">
+      <div class="card">
+        <h2>Hvorfor er de ikke fremme?</h2>
+        <p class="hint">Alle pakker, der endnu ikke er leveret, fordelt på årsag. Klik for at åbne listen.</p>
+        <div id="reasons"></div>
+      </div>
+      <div class="card">
+        <h2 id="loadsH">Læs, der aldrig er scannet ind hos Bring</h2>
+        <p class="hint" id="loadsHint">Pakker uden første scan samlet efter hvornår labelen blev lavet. Klik for at åbne listen.</p>
+        <div id="loads"></div>
+      </div>
+    </div>
+
+    <div class="two sec">
+      <div class="card">
+        <h2>Hvor går tiden?</h2>
+        <p class="hint">Median i døgn fra label i Vejle. Kun pakker, der har nået trinnet.</p>
+        <div class="legend" id="tlegend"></div>
+        <div class="tchart" id="timechart"></div>
+      </div>
+      <div class="card">
+        <h2>Afvigelser undervejs</h2>
+        <p class="hint">Pakker, der har haft mindst én af disse hændelser hos Bring, uanset status i dag.</p>
+        <div id="devs"></div>
+      </div>
+    </div>
+    <p class="foot-note" id="method"></p>
+  </section>
+
+  <section class="panel" id="p-wl" role="tabpanel" aria-labelledby="t-wl">
+    <div class="tools">
+      <div class="row1">
+        <div class="seg-ctl" id="views" role="group" aria-label="Visning"></div>
+        <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Søg ordre, trackingnummer, hentested eller postnummer" autocomplete="off"></div>
+        <select class="sel" id="day" aria-label="Afsendelsesdag"></select>
+      </div>
+      <div class="row2" id="chips"></div>
+      <div class="active" id="active"></div>
+      <div class="bar3">
+        <div class="count" id="count"></div>
+        <div class="acts">
+          <label class="tg"><input type="checkbox" id="hideDone" class="hd"> Skjul håndterede</label>
+          <button class="btn" id="cpTn">Kopiér trackingnumre</button>
+          <button class="btn" id="cpOr">Kopiér ordrenumre</button>
+          <button class="btn pri" id="csv">Eksportér CSV</button>
+        </div>
+      </div>
+    </div>
+    <table class="list" id="tbl">
+      <thead><tr>
+        <th style="width:34px" title="Håndteret">✓</th>
+        <th class="sort" data-k="order">Ordre</th>
+        <th class="sort" data-k="label">Sendt</th>
+        <th>Status</th>
+        <th>Årsag</th>
+        <th class="sort" data-k="last">Seneste hændelse</th>
+        <th class="sort" data-k="age" title="Tid siden seneste hændelse hos Bring">Siden sidst</th>
+        <th>Hentested</th>
+        <th>Postnr.</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="pager" id="pager"></div>
+  </section>
+<section class="panel" id="p-lt">
+  <style>
+    .lt-intro{margin-top:22px;color:var(--ink2);font-size:13px;max-width:980px}
+    .lt-intro b{color:var(--ink);font-weight:600}
+    .ins{margin-top:18px;background:var(--paper);border-radius:var(--r);padding:18px 22px}
+    .ins h3{margin:0 0 10px;font-size:14px;font-weight:600}
+    .ins ol{margin:0;padding-left:20px;display:grid;gap:8px}
+    .ins li{font-size:13.5px;line-height:1.5}
+    .ins li b{font-weight:600}
+    .ph-bar{display:flex;gap:2px;height:44px}
+    .ph-bar div{display:flex;align-items:center;padding:0 10px;border-radius:5px;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+    .ph-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+    .ph-leg .it{background:var(--cream);border-radius:10px;padding:12px 14px}
+    .ph-leg .k{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink2)}
+    .ph-leg .v{font-size:22px;font-weight:600;margin-top:2px}
+    .ph-leg .v small{font-size:12px;color:var(--ink2);font-weight:500;margin-left:6px}
+    .ph-leg .d{font-size:12px;color:var(--ink2);margin-top:2px}
+    .rg{display:grid;grid-template-columns:150px 1fr 230px;gap:14px;align-items:center;padding:6px 6px;border-radius:10px}
+    .rg:hover{background:var(--cream)}
+    .rg .nm{font-size:13px;font-weight:500}
+    .rg .nm small{display:block;color:var(--ink3);font-weight:400;font-size:11.5px}
+    .rg .bars{display:flex;gap:2px;height:24px}
+    .rg .bars div{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
+    .rg .st{font-size:12.5px;color:var(--ink2);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:right;font-variant-numeric:tabular-nums}
+    .rg .st b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+    .rg.hd{padding-top:0;padding-bottom:2px}
+    .rg.hd:hover{background:none}
+    .rg.hd .st span{font-size:11px;color:var(--ink3)}
+    .seg-sm{display:inline-flex;background:var(--cream);border-radius:10px;padding:3px;margin-bottom:12px}
+    .seg-sm button{border:0;background:transparent;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--ink2)}
+    .seg-sm button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+    .heat{width:100%;border-collapse:separate;border-spacing:3px}
+    .heat th{font-size:11.5px;color:var(--ink2);font-weight:500;padding:4px 6px;text-align:center}
+    .heat th.r{text-align:left}
+    .heat td{border-radius:6px;text-align:center;font-size:12.5px;font-weight:600;padding:10px 4px;font-variant-numeric:tabular-nums}
+    .heat td.side{background:none;color:var(--ink2);font-weight:400;text-align:left;font-size:12px;padding-left:10px}
+    .heat td.side b{color:var(--ink);font-weight:600}
+    .ctbl{width:100%;border-collapse:collapse;font-size:12.5px}
+    .ctbl th{font-size:11.5px;color:var(--ink2);font-weight:600;text-align:right;padding:8px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+    .ctbl th:first-child,.ctbl th:nth-child(2){text-align:left}
+    .ctbl td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums}
+    .ctbl td:first-child{text-align:left;font-weight:500}
+    .ctbl td:nth-child(2){text-align:left;color:var(--ink2)}
+    .ctbl .bar{display:inline-block;height:8px;border-radius:3px;background:#338ced;vertical-align:middle;margin-left:6px}
+    .ctools{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+    .ctools input{border:0;border-radius:10px;padding:9px 12px;background:var(--cream);outline:none;min-width:220px}
+    .ctwrap{max-height:520px;overflow:auto}
+    @media (max-width:900px){.rg{grid-template-columns:1fr}.ph-leg{grid-template-columns:1fr}}
+  </style>
+  <p class="lt-intro" id="lt-intro"></p>
+  <div class="kpis" id="lt-kpis"></div>
+  <div class="ins" id="lt-ins"></div>
+
+  <div class="card sec">
+    <h2>Hvor går tiden?</h2>
+    <p class="hint">Gennemsnitlig tid i hver fase for kolli, der er hentet eller leveret. De tre faser lægger sig til den samlede tid.</p>
+    <div class="ph-bar" id="lt-phbar"></div>
+    <div class="ph-leg" id="lt-phleg"></div>
+  </div>
+
+  <div class="card sec">
+    <h2>Forskel på tværs af Norge</h2>
+    <p class="hint">Gennemsnitlig tid i hver fase efter modtagerens postnummer, sorteret fra hurtigst til langsomst. Fylke ud fra Brings postnummerregister.</p>
+    <div class="seg-sm" id="lt-rgsel"></div>
+    <div class="legend" id="lt-rgleg"></div>
+    <div id="lt-regions"></div>
+  </div>
+
+  <div class="card sec">
+    <h2>Hvor mange har pakken efter X døgn?</h2>
+    <p class="hint">Andel af kollierne pr. landsdel, der er nået trinnet, regnet fra labelen blev printet. Kolli, der ikke er nået frem endnu, tæller korrekt med. Hold musen over grafen.</p>
+    <div class="seg-sm" id="lt-kmsel"></div>
+    <div class="legend" id="lt-kmleg"></div>
+    <div id="lt-km"></div>
+  </div>
+
+  <div class="two sec">
+    <div class="card">
+      <h2>Fordeling af leveringstiden</h2>
+      <p class="hint">Antal kolli pr. døgn fra label til kunden har pakken.</p>
+      <div id="lt-hist"></div>
+    </div>
+    <div class="card">
+      <h2>Pakkeboks, hentested eller hjemlevering</h2>
+      <p class="hint">Gennemsnitlig tid i hver fase pr. leveringstype.</p>
+      <div id="lt-typ"></div>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <h2>Ugedag og tidspunkt for label</h2>
+    <p class="hint">Median antal døgn fra label til første scan i Norge. Mørkere felt betyder længere ventetid. Kolli printet sent på ugen eller efter afgang venter på næste bil.</p>
+    <div id="lt-heat"></div>
+  </div>
+
+  <div class="card sec">
+    <h2>Byer</h2>
+    <p class="hint">Alle poststeder med mindst 25 kolli. Klik på en kolonne for at sortere.</p>
+    <div class="ctools"><input id="lt-cq" type="search" placeholder="Søg by eller fylke"><span class="hint" style="margin:0" id="lt-ccount"></span></div>
+    <div class="ctwrap"><table class="ctbl" id="lt-cities"></table></div>
+  </div>
+
+  <div class="card sec">
+    <h2>Pr. afsendelsesdag</h2>
+    <p class="hint">Median antal døgn fra label pr. afsendelsesdag, også for de seneste dage. Kolli, der ikke er nået frem, tæller med.</p>
+    <div class="legend" id="lt-trleg"></div>
+    <div id="lt-trend"></div>
+  </div>
+  <p class="foot-note" id="lt-method"></p>
+</section>
+
+</main>
+<div id="tip" role="tooltip"></div>
+<div id="toast" aria-live="polite"></div>
+
+<div id="gate" style="position:fixed;inset:0;background:#094039;display:flex;align-items:center;justify-content:center;z-index:9999;font-family:Poppins,sans-serif">
+  <form id="gf" style="background:#FBF7EC;border-radius:18px;padding:30px 32px;width:min(360px,90vw);box-shadow:0 20px 60px rgba(0,0,0,.25)">
+    <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a6d16;font-weight:700">Gladkokken</div>
+    <h2 style="margin:6px 0 4px;font-size:22px;color:#094039">Bring-status</h2>
+    <p style="margin:0 0 16px;font-size:13px;color:#5d6b67">Skriv adgangskoden for at se pakkerne.</p>
+    <input id="gp" type="password" autocomplete="current-password" placeholder="Adgangskode" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #d8d1bf;font:inherit;font-size:15px">
+    <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;color:#5d6b67;margin-top:10px"><input type="checkbox" id="gr" checked> Husk på denne computer</label>
+    <button style="margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:#F1D387;color:#094039;font:inherit;font-weight:700;font-size:15px;cursor:pointer">Åbn</button>
+    <p id="ge" style="margin:10px 0 0;font-size:12.5px;color:#b42324;min-height:16px"></p>
+  </form>
+</div>
+<script>
+(function(){
+  const V = '9499c478a4', ITER = 210000;
+  const form = document.getElementById('gf'), inp = document.getElementById('gp'), err = document.getElementById('ge'), rem = document.getElementById('gr');
+  let blobP = fetch('data.bin?v=' + V).then(r => { if (!r.ok) throw new Error('Data kunne ikke hentes (' + r.status + ')'); return r.arrayBuffer(); });
+  async function open(pw, silent){
+    try {
+      const buf = new Uint8Array(await blobP);
+      const salt = buf.slice(3, 19), iv = buf.slice(19, 31), ct = buf.slice(31);
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+      const gz = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
+      const txt = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      const o = JSON.parse(txt); window.__DATA = o.D; window.__LT = o.LT;
+      if (rem.checked) { try { localStorage.setItem('bs_pw', pw); } catch(e){} }
+      document.getElementById('gate').remove();
+      for (const src of ['app.js?v=' + V, 'lt.js?v=' + V]) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.body.appendChild(sc); });
+    } catch(e) {
+      if (!silent) err.textContent = (e && e.name === 'OperationError') ? 'Forkert adgangskode.' : String(e.message || e);
+      try { if (silent) localStorage.removeItem('bs_pw'); } catch(_){}
+    }
+  }
+  form.addEventListener('submit', e => { e.preventDefault(); err.textContent = 'Åbner …'; open(inp.value, false); });
+  let saved = null; try { saved = localStorage.getItem('bs_pw'); } catch(e){}
+  if (saved) open(saved, true); else inp.focus();
+})();
+</script>
+</body>
+</html>
