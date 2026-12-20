@@ -292,6 +292,10 @@ qIn.addEventListener('input', ()=>{ clearTimeout(qt); qt=setTimeout(()=>{ st8.q 
 document.getElementById('hideDone').addEventListener('change', e=>{ st8.hideDone = e.target.checked; st8.page=0; render(); });
 document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click', ()=>{ const k=th.dataset.k; if(st8.sort.k===k) st8.sort.dir*=-1; else {st8.sort.k=k; st8.sort.dir = (k==='age')?-1:1;} render(); }));
 
+const PREV = DATA.prev || null, PS = DATA.ps || null;
+const prevKey = i => (!PS || PS[i]==null) ? null : (PS[i]===-1 ? 'new' : PREV.status[PS[i]][0]);
+const changed = i => { const p = prevKey(i); return p!==null && (p==='new' || p!==S[PK[i][4]][0]); };
+const SL = k => (S.find(x=>x[0]===k)||[k,k])[1];
 const CS = DATA.cs || {};
 const csOf = i => CS[i] || CS[String(i)] || null;
 const isRs = e => e && e.rs && !/^Kunden/.test(e.rs.k);
@@ -309,6 +313,8 @@ function baseIdx(){
     if (st8.h1!=null){ const h = Math.floor((r[3]%1440)/60); if (h<st8.h1 || h>=st8.h2) continue; }
     if (st8.flag!=null && !(r[16] & (1<<st8.flag))) continue;
     if (st8.cs && !csMatch(i, st8.cs)) continue;
+    if (st8.prev && prevKey(i)!==st8.prev) continue;
+    if (st8.chg && !changed(i)) continue;
     if (st8.st.size && !st8.st.has(sKey(r[4]))) continue;
     if (st8.hideDone && done[keyOf(r)]) continue;
     if (q){ const hay = (r[0]+' '+r[1]+' '+PU[r[13]]+' '+CITY[r[14]]).toLowerCase(); if (!hay.includes(q) && !hay.includes(st8.q)) continue; }
@@ -332,6 +338,7 @@ function render(){
   });
   const sep = el('span'); sep.style.cssText='width:1px;align-self:stretch;background:var(--line);margin:0 4px'; chips.appendChild(sep);
   ['rs','w','none'].forEach(k=>{ const n = base.filter(i=>csMatch(i,k)).length; if (!n && st8.cs!==k) return; const c = el('button','chip'); c.setAttribute('aria-pressed', st8.cs===k); const d = el('span','dot'); d.style.background = k==='rs'?'#0b7d45':k==='w'?'#1f5fae':'#8a9692'; c.append(d, document.createTextNode(CSL[k]), el('span','c', nf.format(n))); c.addEventListener('click', ()=>{ st8.cs = st8.cs===k?null:k; st8.page=0; render(); }); chips.appendChild(c); });
+  if (PS){ const n = base.filter(i=>changed(i)).length; if (n || st8.chg){ const c = el('button','chip'); c.setAttribute('aria-pressed', !!st8.chg); const d = el('span','dot'); d.style.background = '#f2a600'; c.append(d, document.createTextNode('Ændret siden sidst'), el('span','c', nf.format(n))); c.addEventListener('click', ()=>{ st8.chg = !st8.chg; st8.page=0; render(); }); chips.appendChild(c); } }
   let idx = st8.reasons.size ? base.filter(i=>st8.reasons.has(PK[i][5])) : base;
   // active filters
   const act = document.getElementById('active'); act.replaceChildren();
@@ -340,6 +347,8 @@ function render(){
   if (st8.day!=null) af(fDay(st8.day) + (st8.h1!=null ? ' kl. '+String(st8.h1).padStart(2,'0')+'–'+String(st8.h2).padStart(2,'0') : ''), ()=>{st8.day=null; st8.h1=st8.h2=null;});
   if (st8.flag!=null) af('Afvigelse: ' + DEV[st8.flag][1], ()=>st8.flag=null);
   if (st8.cs) af(CSL[st8.cs], ()=>st8.cs=null);
+  if (st8.prev) af(st8.prev==='new' ? 'Sendt siden sidst' : 'Før: '+SL(st8.prev), ()=>st8.prev=null);
+  if (st8.chg) af('Ændret siden sidst', ()=>st8.chg=false);
   if (st8.q) af('Søgning: “' + qIn.value.trim() + '”', ()=>{st8.q=''; qIn.value='';});
   if (act.childNodes.length){ const all = el('button','linkbtn','Nulstil alle'); all.addEventListener('click', ()=>{ st8.st.clear(); st8.reasons.clear(); st8.day=null; st8.h1=st8.h2=null; st8.flag=null; st8.cs=null; st8.q=''; qIn.value=''; st8.page=0; render(); }); act.appendChild(all); }
   // sort
@@ -374,6 +383,7 @@ function rowFor(i){
   const c1 = el('td'); c1.append(el('div','o','#GK'+r[0]), el('div','mono', r[1] ? r[1] + ' · kolli ' + r[2] : 'intet trackingnr.'));
   const c2 = el('td'); c2.append(el('div', null, fDay(dayIdx(r[3]))), el('div','mono','kl. ' + fDTs(r[3]).split(' ')[1]));
   const c3 = el('td'); c3.appendChild(statusPill(r));
+  { const p = prevKey(i); if (p==='new') c3.appendChild(el('span','was new','Ny siden sidst')); else if (p && p!==S[r[4]][0]) c3.appendChild(el('span','was','før: '+SL(p))); }
   const c4 = el('td','why', R[r[5]][1]);
   { const e = csOf(i); if (e){ const bx = el('div'); if (isRs(e)) bx.appendChild(el('span','bdg rs','↻ Gensendt · GK'+e.rs.o)); if (isRo(e)) bx.appendChild(el('span','bdg ro','Kunden har bestilt igen')); if (e.w) bx.appendChild(el('span','bdg w','✉ Kundedialog')); if (bx.childNodes.length) c4.appendChild(bx); } }
   const c5 = el('td','last');
@@ -449,9 +459,48 @@ document.getElementById('t-lt').addEventListener('click', ()=>{ setTab('lt'); sc
 document.getElementById('t-ov').addEventListener('click', ()=>setTab('ov'));
 document.getElementById('t-wl').addEventListener('click', ()=>{ setTab('wl'); render(); });
 function openList(o){
-  st8.view = o.view || 'handling'; st8.reasons = new Set(o.reasons||[]); st8.st = new Set(o.st||[]); st8.day = o.day ?? null; st8.h1 = o.h1 ?? null; st8.h2 = o.h2 ?? null; st8.flag = o.flag ?? null; st8.cs = o.cs ?? null; st8.page = 0; st8.open = null;
+  st8.view = o.view || 'handling'; st8.reasons = new Set(o.reasons||[]); st8.st = new Set(o.st||[]); st8.day = o.day ?? null; st8.h1 = o.h1 ?? null; st8.h2 = o.h2 ?? null; st8.flag = o.flag ?? null; st8.cs = o.cs ?? null; st8.prev = o.prev ?? null; st8.chg = !!o.chg; st8.page = 0; st8.open = null;
   setTab('wl'); render(); window.scrollTo({top:0, behavior:'smooth'});
 }
+(function(){
+  if (!PREV || !PS) return;
+  const sec = document.getElementById('since'); sec.hidden = false;
+  const fd = iso => { const d = new Date(iso); const z = new Date(d.getTime() + 3600000); return z.getUTCDate()+'. '+['jan.','feb.','mar.','apr.','maj','jun.','jul.','aug.','sep.','okt.','nov.','dec.'][z.getUTCMonth()]+' kl. '+String(z.getUTCHours()).padStart(2,'0')+'.'+String(z.getUTCMinutes()).padStart(2,'0'); };
+  const sh = el('div','sh'); const h = el('div'); h.append(el('h2',null,'Hvad har rykket sig siden sidst?'), el('div','sub', 'Sammenlignet med opdateringen '+fd(PREV.asof)+' → nu ('+fd(DATA.asof)+'). Klik på en bjælke for at se pakkerne.'));
+  sh.appendChild(h); sec.appendChild(sh);
+  const idx = PK.map((_,i)=>i), cur = i => S[PK[i][4]][0];
+  const nDel = idx.filter(i=>cur(i)==='leveret' && prevKey(i)!=='leveret').length;
+  const nFirst = idx.filter(i=>['venter','aldrig'].includes(prevKey(i)) && !['venter','aldrig','uden'].includes(cur(i))).length;
+  const nUnstuck = idx.filter(i=>['aldrig','stille'].includes(prevKey(i)) && !['aldrig','stille'].includes(cur(i))).length;
+  const nNew = idx.filter(i=>prevKey(i)==='new').length;
+  const nStuck = idx.filter(i=>['aldrig','stille'].includes(cur(i)) && prevKey(i)!==cur(i) && prevKey(i)!=='new').length;
+  const tiles = el('div','tiles');
+  const tile = (v, t, cls, go) => { const b = el('button','tile '+(cls||'')); b.append(el('b',null,(v>0&&cls==='good'?'+':'')+nf.format(v)), el('span',null,t)); b.addEventListener('click', go); tiles.appendChild(b); };
+  tile(nDel, 'pakker er leveret siden sidst', 'good', ()=>openList({view:'alle', st:['leveret'], chg:true}));
+  tile(nFirst, 'har fået første scan hos Bring', 'good', ()=>{ openList({view:'alle', chg:true}); });
+  tile(nUnstuck, 'strandede eller stillestående er kommet videre', 'good', ()=>openList({view:'alle', chg:true}));
+  tile(nStuck, 'er gået i stå siden sidst (aldrig scannet eller står stille)', nStuck?'bad':'', ()=>openList({view:'alle', st:['aldrig','stille'], chg:true}));
+  tile(nNew, 'nye pakker sendt siden sidst', '', ()=>openList({view:'alle', prev:'new'}));
+  sec.appendChild(tiles);
+  const ORD = ['venter','aldrig','stille','paavej','klar','retur','uden','leveret','new'];
+  const flow = el('div','flow');
+  flow.append(el('div','hd','Status sidst'), el('div','hd','Status nu'), el('div','hd', ''));
+  ORD.forEach(pk => {
+    const g = idx.filter(i=>prevKey(i)===pk); if (!g.length) return;
+    if (pk==='leveret' && g.every(i=>cur(i)==='leveret')) return;
+    const lb = el('div','lb'); const dot = el('span','dot'); dot.style.cssText='width:10px;height:10px;border-radius:3px;flex:none;background:'+(pk==='new'?'#1f5fae':COL[pk]); const t = el('div'); t.append(document.createTextNode(pk==='new'?'Sendt siden sidst':SL(pk)));
+    const moved = g.filter(i=>cur(i)!==pk).length; t.appendChild(el('small',null, pk==='new' ? 'nye pakker' : (moved ? nf.format(moved)+' har rykket sig' : 'ingen ændring')));
+    lb.append(dot, t);
+    const bar = el('div','bar');
+    S.map(s=>s[0]).forEach(k => { const n = g.filter(i=>cur(i)===k).length; if (!n) return; const b = el('button'); b.style.flex = n+' 1 0'; b.style.background = COL[k]; if (n/g.length > 0.09) b.textContent = nf.format(n);
+      b.addEventListener('mouseenter', e=>showTip(e, [el('b',null,(pk==='new'?'Sendt siden sidst':SL(pk))+' → '+SL(k)), document.createElement('br'), document.createTextNode(nf.format(n)+' pakker ('+pf(n/g.length)+')')]));
+      b.addEventListener('mousemove', moveTip); b.addEventListener('mouseleave', hideTip);
+      b.addEventListener('click', ()=>openList({view:'alle', st:[k], prev:pk})); bar.appendChild(b); });
+    flow.append(lb, bar, el('div','n', nf.format(g.length)));
+  });
+  sec.appendChild(flow);
+  const leg = el('div','flowleg'); S.forEach(s=>{ const sp = el('span'); const ii = el('i'); ii.style.background = COL[s[0]]; sp.append(ii, document.createTextNode(s[1])); leg.appendChild(sp); }); sec.appendChild(leg);
+})();
 (function(){
   const box = document.getElementById('cscard'); const H = PK.map((_,i)=>i).filter(i=>att[i]===2);
   const n = k => H.filter(i=>csMatch(i,k)).length; const ro = H.filter(i=>isRo(csOf(i))).length;

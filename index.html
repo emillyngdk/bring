@@ -187,6 +187,26 @@ input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:
 .csbox p{margin:0 0 10px;font-size:13px;line-height:1.5}
 .csbox .full{grid-column:1/-1}
 .csbox a{color:#1f5fae}
+.since{margin-top:18px}
+.since .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.since h2{margin:0;font-size:18px}.since .sub{font-size:12.5px;color:var(--ink3)}
+.since .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.since .tile{background:var(--paper2,#f6f1e4);border:0;border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.since .tile:hover{box-shadow:0 0 0 2px var(--green)}
+.since .tile b{display:block;font-size:22px;font-weight:700}.since .tile span{font-size:12px;color:var(--ink2);line-height:1.35;display:block}
+.since .tile.good b{color:#0b7d45}.since .tile.bad b{color:#b42324}
+.flow{display:grid;grid-template-columns:190px 1fr 56px;gap:8px 14px;align-items:center}
+.flow .lb{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}.flow .lb small{display:block;font-weight:400;color:var(--ink3);font-size:11.5px}
+.flow .bar{display:flex;height:26px;border-radius:7px;overflow:hidden;background:#eee;gap:2px;background:transparent}
+.flow .bar button{border:0;padding:0;height:100%;cursor:pointer;min-width:3px;position:relative;font:inherit;font-size:11px;color:#fff;font-weight:600;overflow:hidden;white-space:nowrap}
+.flow .bar button:hover{filter:brightness(1.12)}
+.flow .bar button:first-child{border-radius:7px 0 0 7px}.flow .bar button:last-child{border-radius:0 7px 7px 0}.flow .bar button:only-child{border-radius:7px}
+.flow .n{font-size:13px;font-weight:700;text-align:right}
+.flow .hd{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.flowleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--ink2)}
+.flowleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.was{display:block;font-size:11px;color:var(--ink3);margin-top:3px}.was.new{color:#1f5fae;font-weight:600}
+@media (max-width:1100px){.since .tiles{grid-template-columns:1fr 1fr}.flow{grid-template-columns:120px 1fr 44px}}
 .cscard{margin-top:18px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 .cscard .lead{background:var(--green);color:#fff;border-radius:var(--r);padding:16px 20px;display:flex;flex-direction:column;justify-content:center;min-width:210px}
 .cscard .lead b{font-size:15px}.cscard .lead span{font-size:12.5px;color:#cfe0dc;margin-top:4px}
@@ -245,6 +265,7 @@ input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:
     <div class="kpis" id="kpis"></div>
     <div class="headline" id="headline"></div>
     <div class="cscard" id="cscard"></div>
+    <section class="card since" id="since" hidden></section>
 
     <div class="card sec">
       <h2>Hvor langt er pakkerne?</h2>
@@ -446,7 +467,7 @@ input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:
 </div>
 <script>
 (function(){
-  const V = '9499c478a4', ITER = 210000;
+  const V = 'b6a3fc385c', ITER = 210000;
   const form = document.getElementById('gf'), inp = document.getElementById('gp'), err = document.getElementById('ge'), rem = document.getElementById('gr');
   let blobP = fetch('data.bin?v=' + V).then(r => { if (!r.ok) throw new Error('Data kunne ikke hentes (' + r.status + ')'); return r.arrayBuffer(); });
   async function open(pw, silent){
