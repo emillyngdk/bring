@@ -205,6 +205,8 @@ input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:
 .flow .hd{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:600}
 .flowleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--ink2)}
 .flowleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.eta{display:block;font-size:11.5px;color:#0b5e36;margin-top:3px;font-weight:600}.eta.edge{color:#9a6a00}.eta.late{color:#b42324}
+.etachips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.etachips button{border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;background:var(--paper2,#f6f1e4);cursor:pointer;color:var(--ink)}.etachips button b{margin-left:6px}.etachips button.late{background:#fbe3e3}.etachips button.edge{background:#fff1cc}.etachips button:hover{box-shadow:0 0 0 2px var(--green)}
 .was{display:block;font-size:11px;color:var(--ink3);margin-top:3px}.was.new{color:#1f5fae;font-weight:600}
 @media (max-width:1100px){.since .tiles{grid-template-columns:1fr 1fr}.flow{grid-template-columns:120px 1fr 44px}}
 .cscard{margin-top:18px;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
@@ -468,7 +470,7 @@ input[type=checkbox].hd{width:18px;height:18px;accent-color:var(--green);cursor:
 </div>
 <script>
 (function(){
-  const V = '4919aeccbb', ITER = 210000;
+  const V = '08a3f62b5b', ITER = 210000;
   const form = document.getElementById('gf'), inp = document.getElementById('gp'), err = document.getElementById('ge'), rem = document.getElementById('gr');
   let blobP = fetch('data.bin?v=' + V).then(r => { if (!r.ok) throw new Error('Data kunne ikke hentes (' + r.status + ')'); return r.arrayBuffer(); });
   async function open(pw, silent){

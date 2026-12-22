@@ -293,7 +293,10 @@ document.getElementById('hideDone').addEventListener('change', e=>{ st8.hideDone
 document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click', ()=>{ const k=th.dataset.k; if(st8.sort.k===k) st8.sort.dir*=-1; else {st8.sort.k=k; st8.sort.dir = (k==='age')?-1:1;} render(); }));
 
 const PREV = DATA.prev || null, PS = DATA.ps || null;
-const XM = DATA.xm || null;
+const XM = DATA.xm || null, ETA = DATA.eta || null;
+function etaDate(i){ const e = ETA && ETA[i]; return e ? e.slice(1) : ''; }
+function etaLbl(d){ if (!d) return ''; const x = new Date(d+'T12:00:00Z'); return WD[x.getUTCDay()]+' '+x.getUTCDate()+'/'+(x.getUTCMonth()+1); }
+function etaTxt(i){ const e = ETA && ETA[i]; if (!e) return ''; return (e[0]==='b' ? 'Bring: fremme ' : 'Estimat: ca. ') + etaLbl(e.slice(1)); }
 const XL = {1:'Fremme eller ventes før 24/12', 2:'Ventes 24/12 formiddag', 3:'Bring siger efter jul', 4:'Ventes efter jul (estimat)', 5:'Risiko for efter jul', 6:'Sidder fast', 7:'Uden Bring-sporing'};
 const prevKey = i => (!PS || PS[i]==null) ? null : (PS[i]===-1 ? 'new' : PREV.status[PS[i]][0]);
 const changed = i => { const p = prevKey(i); return p!==null && (p==='new' || p!==S[PK[i][4]][0]); };
@@ -318,6 +321,7 @@ function baseIdx(){
     if (st8.prev && prevKey(i)!==st8.prev) continue;
     if (st8.chg && !changed(i)) continue;
     if (st8.xm != null && (!XM || XM[i] !== st8.xm)) continue;
+    if (st8.eta != null && etaDate(i) !== st8.eta) continue;
     if (st8.st.size && !st8.st.has(sKey(r[4]))) continue;
     if (st8.hideDone && done[keyOf(r)]) continue;
     if (q){ const hay = (r[0]+' '+r[1]+' '+PU[r[13]]+' '+CITY[r[14]]).toLowerCase(); if (!hay.includes(q) && !hay.includes(st8.q)) continue; }
@@ -353,8 +357,9 @@ function render(){
   if (st8.prev) af(st8.prev==='new' ? 'Sendt siden sidst' : 'Før: '+SL(st8.prev), ()=>st8.prev=null);
   if (st8.chg) af('Ændret siden sidst', ()=>st8.chg=false);
   if (st8.xm != null) af('Jul: '+XL[st8.xm], ()=>st8.xm=null);
+  if (st8.eta != null) af('Forventet fremme: '+(st8.eta ? etaLbl(st8.eta) : 'ingen dato'), ()=>st8.eta=null);
   if (st8.q) af('Søgning: “' + qIn.value.trim() + '”', ()=>{st8.q=''; qIn.value='';});
-  if (act.childNodes.length){ const all = el('button','linkbtn','Nulstil alle'); all.addEventListener('click', ()=>{ st8.st.clear(); st8.reasons.clear(); st8.day=null; st8.h1=st8.h2=null; st8.flag=null; st8.cs=null; st8.xm=null; st8.q=''; qIn.value=''; st8.page=0; render(); }); act.appendChild(all); }
+  if (act.childNodes.length){ const all = el('button','linkbtn','Nulstil alle'); all.addEventListener('click', ()=>{ st8.st.clear(); st8.reasons.clear(); st8.day=null; st8.h1=st8.h2=null; st8.flag=null; st8.cs=null; st8.xm=null; st8.eta=null; st8.q=''; qIn.value=''; st8.page=0; render(); }); act.appendChild(all); }
   // sort
   const k = st8.sort.k, dir = st8.sort.dir;
   const key = i => { const r = PK[i]; return k==='order'? r[0] : k==='label'? r[3] : k==='last'? (r[10]??-1) : k==='age'? (r[10]!=null ? ASOF - r[10] : -1) : r[3]; };
@@ -387,6 +392,7 @@ function rowFor(i){
   const c1 = el('td'); c1.append(el('div','o','#GK'+r[0]), el('div','mono', r[1] ? r[1] + ' · kolli ' + r[2] : 'intet trackingnr.'));
   const c2 = el('td'); c2.append(el('div', null, fDay(dayIdx(r[3]))), el('div','mono','kl. ' + fDTs(r[3]).split(' ')[1]));
   const c3 = el('td'); c3.appendChild(statusPill(r));
+  { const t = etaTxt(i); if (t){ const sp = el('span','eta'+(etaDate(i)>'2026-12-24'?' late':etaDate(i)==='2026-12-24'?' edge':''), t); c3.appendChild(sp); } }
   { const p = prevKey(i); if (p==='new') c3.appendChild(el('span','was new','Ny siden sidst')); else if (p && p!==S[r[4]][0]) c3.appendChild(el('span','was','før: '+SL(p))); }
   const c4 = el('td','why', R[r[5]][1]);
   { const e = csOf(i); if (e){ const bx = el('div'); if (isRs(e)) bx.appendChild(el('span','bdg rs','↻ Gensendt · GK'+e.rs.o)); if (isRo(e)) bx.appendChild(el('span','bdg ro','Kunden har bestilt igen')); if (e.w) bx.appendChild(el('span','bdg w','✉ Kundedialog')); if (bx.childNodes.length) c4.appendChild(bx); } }
@@ -446,11 +452,11 @@ document.getElementById('cpTn').addEventListener('click', ()=>{ const t = (windo
 document.getElementById('cpOr').addEventListener('click', ()=>{ const t = [...new Set((window.__cur||[]).map(i=>'#GK'+PK[i][0]))]; copyText(t.join('\n'), nf.format(t.length) + ' ordrenumre kopieret'); });
 document.getElementById('csv').addEventListener('click', ()=>{
   const q = v => { v = v==null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
-  const head = ['Ordre','Trackingnummer','Kolli','Sendt','Status','Årsag','Sandsynligt forløb','Næste skridt','Gensendt','Kundedialog i Wilmo','Seneste hændelse','Seneste tidspunkt','Seneste sted','Dage siden seneste hændelse','Første scan','Fremme','Leveret','Hentested','Postnr og by','Afvigelser','Håndteret','Før/efter jul','Posten-link'];
+  const head = ['Ordre','Trackingnummer','Kolli','Sendt','Status','Årsag','Sandsynligt forløb','Næste skridt','Gensendt','Kundedialog i Wilmo','Seneste hændelse','Seneste tidspunkt','Seneste sted','Dage siden seneste hændelse','Første scan','Fremme','Leveret','Hentested','Postnr og by','Afvigelser','Håndteret','Før/efter jul','Forventet fremme','Posten-link'];
   const lines = [head.join(';')];
   (window.__cur||[]).forEach(i=>{ const r = PK[i];
     const e = csOf(i) || {};
-    lines.push([ '#GK'+r[0], r[1], r[2], fDTs(r[3]), S[r[4]][1], R[r[5]][1], e.a||'', e.b||'', e.rs ? e.rs.k+' GK'+e.rs.o+' ('+e.rs.d+', '+e.rs.st+')' : '', e.w ? e.w.s : '', ((sKey(r[4])==='aldrig'||sKey(r[4])==='venter') ? 'Kun forhåndsmeldt – aldrig scannet hos Bring' : (DESC[r[11]]||'')), fDTs(r[10]), CITY[r[12]]||'', r[10]!=null ? df1((ASOF-r[10])/1440) : '', fDTs(r[6]), fDTs(r[8]), fDTs(r[9]), PU[r[13]]||'', CITY[r[14]]||'', DEV.filter((d,j)=>r[16]&(1<<j)).map(d=>d[1]).join(', '), done[keyOf(r)]?'Ja':'', (XM && XM[i]) ? XL[XM[i]] : '', r[1]?'https://sporing.posten.no/sporing/'+r[1]:'' ].map(q).join(';'));
+    lines.push([ '#GK'+r[0], r[1], r[2], fDTs(r[3]), S[r[4]][1], R[r[5]][1], e.a||'', e.b||'', e.rs ? e.rs.k+' GK'+e.rs.o+' ('+e.rs.d+', '+e.rs.st+')' : '', e.w ? e.w.s : '', ((sKey(r[4])==='aldrig'||sKey(r[4])==='venter') ? 'Kun forhåndsmeldt – aldrig scannet hos Bring' : (DESC[r[11]]||'')), fDTs(r[10]), CITY[r[12]]||'', r[10]!=null ? df1((ASOF-r[10])/1440) : '', fDTs(r[6]), fDTs(r[8]), fDTs(r[9]), PU[r[13]]||'', CITY[r[14]]||'', DEV.filter((d,j)=>r[16]&(1<<j)).map(d=>d[1]).join(', '), done[keyOf(r)]?'Ja':'', (XM && XM[i]) ? XL[XM[i]] : '', etaTxt(i), r[1]?'https://sporing.posten.no/sporing/'+r[1]:'' ].map(q).join(';'));
   });
   const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'gladkokken_bring_' + st8.view + '.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -463,7 +469,7 @@ document.getElementById('t-lt').addEventListener('click', ()=>{ setTab('lt'); sc
 document.getElementById('t-ov').addEventListener('click', ()=>setTab('ov'));
 document.getElementById('t-wl').addEventListener('click', ()=>{ setTab('wl'); render(); });
 function openList(o){
-  st8.view = o.view || 'handling'; st8.reasons = new Set(o.reasons||[]); st8.st = new Set(o.st||[]); st8.day = o.day ?? null; st8.h1 = o.h1 ?? null; st8.h2 = o.h2 ?? null; st8.flag = o.flag ?? null; st8.cs = o.cs ?? null; st8.prev = o.prev ?? null; st8.chg = !!o.chg; st8.xm = o.xm ?? null; st8.page = 0; st8.open = null;
+  st8.view = o.view || 'handling'; st8.reasons = new Set(o.reasons||[]); st8.st = new Set(o.st||[]); st8.day = o.day ?? null; st8.h1 = o.h1 ?? null; st8.h2 = o.h2 ?? null; st8.flag = o.flag ?? null; st8.cs = o.cs ?? null; st8.prev = o.prev ?? null; st8.chg = !!o.chg; st8.xm = o.xm ?? null; st8.eta = o.eta ?? null; st8.page = 0; st8.open = null;
   setTab('wl'); render(); window.scrollTo({top:0, behavior:'smooth'});
 }
 
@@ -475,6 +481,18 @@ function openList(o){
   const later = n(3)+n(4)+n(6);
   h.append(el('h2',null,'Når pakkerne frem før jul?'), el('div','sub', nf.format(later)+' pakker ventes først at komme frem efter jul, og '+nf.format(n(2)+n(5))+' er på kanten. Leverede pakker og returer er ikke med. Klik for at se pakkerne.'));
   sh.appendChild(h); sec.appendChild(sh);
+  if (ETA){
+    const pv = PK.map((_,i)=>i).filter(i=>S[PK[i][4]][0]==='paavej');
+    const by = {}; pv.forEach(i=>{ const d = etaDate(i); (by[d] = by[d] || {n:0, e:0}).n++; if (ETA[i] && ETA[i][0]==='e') by[d].e++; });
+    sec.appendChild(el('div','sub','På vej ('+nf.format(pv.length)+' pakker) – forventet fremme ifølge Bring, ellers vores estimat:'));
+    const ch = el('div','etachips');
+    Object.keys(by).sort((a,b)=> (a||'9') < (b||'9') ? -1 : 1).forEach(d=>{
+      const b = el('button', d>'2026-12-24'?'late':d==='2026-12-24'?'edge':'');
+      b.append(document.createTextNode(d ? etaLbl(d) : 'Ingen dato'), el('b',null,nf.format(by[d].n)));
+      if (by[d].e) b.title = nf.format(by[d].e)+' af dem er vores estimat (Bring har ingen dato)';
+      b.addEventListener('click', ()=>openList({view:'alle', st:['paavej'], eta:d})); ch.appendChild(b); });
+    sec.appendChild(ch);
+  }
   const tiles = el('div','tiles');
   const tile = (k, cls, txt) => { const b = el('button','tile '+(cls||'')); b.append(el('b',null,nf.format(n(k))), el('span',null, txt+' · '+nf.format(o(k))+' ordrer')); b.addEventListener('click', ()=>openList({view:'alle', xm:k})); tiles.appendChild(b); };
   tile(1,'good','Fremme eller ventes før 24/12');
